@@ -1,0 +1,6 @@
+numpy
+httpx
+pyyaml
+rich
+mcp
+anthropic
