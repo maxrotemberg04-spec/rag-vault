@@ -46,9 +46,9 @@ One core library, two faces — the CLI and the MCP server — plus an eval harn
 ## Components
 
 ### chunker.py — markdown-aware splitting
-- Walks the vault for `*.md`, skipping `.obsidian/`, `.trash/`, hidden dirs, and user-configured exclude globs.
-- Parses YAML frontmatter (kept as metadata: tags, title; falls back to filename as title — emoji filenames are first-class).
-- Splits on headings (`#`–`###`). Each chunk carries a **breadcrumb**: `🏠 HOME > 🏁 JULY SPRINT`. Sections longer than ~1,600 chars split further on paragraph boundaries with one-paragraph overlap; target chunk size ~200–400 tokens.
+- Walks the vault for `*.md`, skipping a code-level exclude tuple (`DEFAULT_EXCLUDES`: `.obsidian`, `.trash`, `.ragvault`, `.git`, plus dot-prefixed dirs).
+- Parses YAML frontmatter: `title` used for breadcrumbs (falls back to the filename stem — emoji filenames are first-class); other frontmatter keys are parsed but unused in v1.
+- Splits on headings (`#`–`######`). Each chunk carries a **breadcrumb**: `🏠 HOME > 🏁 JULY SPRINT`. Sections longer than ~1,600 chars split further on paragraph boundaries with one-paragraph overlap; target chunk size ~200–400 tokens.
 - Extracts `[[wikilinks]]` per chunk (stored now; used by the v1.5 graph boost).
 - Produces two texts per chunk: `display_text` (verbatim, for humans) and `embed_text` (Obsidian syntax normalized: callout markers stripped, `[[Note|alias]]` → `alias`, checkboxes/formatting noise removed) — retrieval quality without lying to the reader.
 
@@ -65,10 +65,11 @@ chunks (id INTEGER PK, note_path TEXT REFERENCES notes ON DELETE CASCADE,
         breadcrumb TEXT, display_text TEXT, embed_text TEXT,
         links TEXT,             -- JSON array of wikilink targets
         embedding BLOB)         -- float32[768], unit-normalized
-meta   (key TEXT PRIMARY KEY, value TEXT)  -- schema_version, embed_model, last_index
+meta   (key TEXT PRIMARY KEY, value TEXT)  -- embed_model, last_index (no schema_version in v1)
 ```
 - DB lives at `<vault>/.ragvault/index.db` (inside the vault but hidden; `.gitignore`'d if the vault is ever a repo). Override with `--db`.
 - **Sync algorithm:** walk vault → sha256 each file → new/changed hashes are re-chunked + re-embedded, deleted paths are removed, unchanged files untouched. Re-index after editing one note = one file's work.
+- **Sync is all-or-nothing**: the whole sync runs in one transaction and rolls back cleanly on failure — no per-file skip-and-continue for store writes. (Per-file *read* errors during chunking are handled separately — see Error handling.)
 - At query time the store loads all embeddings into one numpy `float32` matrix (N×768) — at vault scale this is a few MB, rebuilt lazily per process.
 
 ### search.py — hybrid retrieval
@@ -82,6 +83,7 @@ meta   (key TEXT PRIMARY KEY, value TEXT)  -- schema_version, embed_model, last_
 - Grounding contract in the system prompt: answer **only** from the provided numbered excerpts; cite as `[1]`, `[2]`; if the excerpts don't contain the answer, say *"That's not in the vault."* No outside knowledge.
 - Returns `{answer, sources}`; the CLI renders the answer plus a numbered source panel: note title, breadcrumb, score, and an `obsidian://open?vault=<name>&file=<path>` link (clickable in iTerm/modern terminals).
 - If `claude` is requested without a key: warn and fall back to `qwen`.
+- Both providers' failures (Ollama unreachable, Claude API error, empty response) are mapped to a single `AnswerError`, so the CLI has one exception type to catch and report regardless of provider (post-review hardening).
 
 ### cli.py — the daily tool
 ```
@@ -109,7 +111,7 @@ python -m ragvault stats
 ```
 - ~12 real questions I actually ask, curated so nothing private ships (questions reference facts already public on my resume/GitHub).
 - Metrics: **hit@1, hit@3, hit@6** (did the expected note appear in the top k results?) and **MRR** (mean reciprocal rank — average of 1/rank of the first correct hit).
-- `vault eval` prints a table with one row per mode (vector / bm25 / hybrid) and writes a markdown report; the README embeds the real numbers, whatever they are. If hybrid doesn't win, that finding gets written up honestly.
+- `vault eval` prints a table with one row per mode (vector / bm25 / hybrid); it writes a markdown report only when `--report PATH` is passed (not by default). The README embeds the real numbers, whatever they are. If hybrid doesn't win, that finding gets written up honestly.
 
 ## Error handling
 
@@ -121,6 +123,7 @@ python -m ragvault stats
 | Vault path missing/invalid | Clear error naming the flag and env var |
 | `claude` without API key | Warn → fall back to `qwen` |
 | Embed request timeout | 3 retries with backoff, then fail the file, keep indexing others, exit non-zero with a summary |
+| Unreadable vault file (permissions, encoding) | `index` raises a named `VaultReadError` for that file and stops with a clear message naming the file (post-review hardening) |
 | Empty retrieval (no chunks pass) | Say so; never send the LLM an empty context |
 
 ## Testing & CI
