@@ -51,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument("--mode", choices=["hybrid", "vector", "bm25"], default="hybrid")
 
     sub.add_parser("stats", help="index statistics")
+
+    p_eval = sub.add_parser("eval", help="score retrieval against the gold set")
+    p_eval.add_argument("--gold", default="evals/gold.yaml")
+    p_eval.add_argument("--report", help="also write the markdown report to this path")
+
     return parser
 
 
@@ -71,6 +76,8 @@ def _dispatch(args, cfg: Config) -> int:
         return _cmd_search(cfg, args.query, args.k, args.mode)
     if args.command == "ask":
         return _cmd_ask(cfg, args.question, args.k, args.provider, args.show_chunks)
+    if args.command == "eval":
+        return _cmd_eval(cfg, args.gold, args.report)
     return _cmd_stats(cfg)
 
 
@@ -142,4 +149,26 @@ def _cmd_stats(cfg: Config) -> int:
         f"{info['db_bytes'] / 1024:.0f} KB",
     )
     console.print(table)
+    return 0
+
+
+def _cmd_eval(cfg: Config, gold_path: str, report_path: str | None) -> int:
+    from pathlib import Path
+
+    from ragvault.evalcmd import format_report, load_gold, run_eval
+
+    gold = load_gold(Path(gold_path))
+    searcher = Searcher(Store(cfg.db_path), make_embedder(cfg), cfg.vault_name)
+    results = run_eval(gold, searcher)
+    table = Table(title=f"Retrieval eval — {len(gold)} questions")
+    for column in ("mode", "hit@1", "hit@3", "hit@6", "MRR"):
+        table.add_column(column, justify="right" if column != "mode" else "left")
+    for r in results:
+        table.add_row(r.mode, f"{r.hit1:.2f}", f"{r.hit3:.2f}", f"{r.hit6:.2f}", f"{r.mrr:.2f}")
+    console.print(table)
+    if report_path:
+        report_file = Path(report_path)
+        report_file.parent.mkdir(parents=True, exist_ok=True)
+        report_file.write_text(format_report(results, len(gold)) + "\n", encoding="utf-8")
+        console.print(f"Report written to {report_file}")
     return 0
