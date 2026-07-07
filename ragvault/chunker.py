@@ -5,6 +5,10 @@ from pathlib import Path
 DEFAULT_EXCLUDES = (".obsidian", ".trash", ".ragvault", ".git")
 MAX_SECTION_CHARS = 1600
 
+
+class VaultReadError(Exception):
+    pass
+
 WIKILINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]")
 FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n?", re.DOTALL)
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -36,7 +40,11 @@ def walk_vault(vault: Path, excludes: tuple[str, ...] = DEFAULT_EXCLUDES) -> lis
         dirs = rel.parts[:-1]
         if any(d in excludes or d.startswith(".") for d in dirs) or rel.name.startswith("."):
             continue
-        files.append(VaultFile(str(rel), path.read_text(encoding="utf-8"), path.stat().st_mtime))
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise VaultReadError(f"Can't read {rel}: {exc}") from exc
+        files.append(VaultFile(str(rel), content, path.stat().st_mtime))
     return files
 
 

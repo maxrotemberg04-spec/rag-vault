@@ -139,3 +139,38 @@ def test_answer_forwards_k():
 
     out = answer("q?", KSearcher(), provider=None, k=1)
     assert seen["k"] == 1 and len(out.sources) == 1
+
+
+def test_claude_api_error_maps_to_answer_error(monkeypatch):
+    class FakeAPIError(Exception):
+        pass
+
+    class FailingMessages:
+        def create(self, **kwargs):
+            raise FakeAPIError("invalid api key")
+
+    class FakeClient:
+        def __init__(self):
+            self.messages = FailingMessages()
+
+    fake_module = types.SimpleNamespace(Anthropic=FakeClient, APIError=FakeAPIError)
+    monkeypatch.setitem(sys.modules, "anthropic", fake_module)
+    provider = ClaudeProvider()
+    with pytest.raises(AnswerError, match="Claude request failed"):
+        provider.complete("s", "u")
+
+
+def test_claude_empty_content_raises(monkeypatch):
+    class FakeMessages:
+        def create(self, **kwargs):
+            return types.SimpleNamespace(content=[])
+
+    class FakeClient:
+        def __init__(self):
+            self.messages = FakeMessages()
+
+    fake_module = types.SimpleNamespace(Anthropic=FakeClient, APIError=Exception)
+    monkeypatch.setitem(sys.modules, "anthropic", fake_module)
+    provider = ClaudeProvider()
+    with pytest.raises(AnswerError, match="empty response"):
+        provider.complete("s", "u")

@@ -69,16 +69,22 @@ class ClaudeProvider:
     def __init__(self, model: str = "claude-sonnet-5"):
         import anthropic
 
+        self._anthropic = anthropic
         self.client = anthropic.Anthropic()
         self.model = model
 
     def complete(self, system: str, user: str) -> str:
-        response = self.client.messages.create(
-            model=self.model,
-            max_tokens=1024,
-            system=system,
-            messages=[{"role": "user", "content": user}],
-        )
+        try:
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=1024,
+                system=system,
+                messages=[{"role": "user", "content": user}],
+            )
+        except self._anthropic.APIError as exc:
+            raise AnswerError(f"Claude request failed: {exc}") from exc
+        if not response.content:
+            raise AnswerError("Claude returned an empty response")
         return response.content[0].text
 
 

@@ -86,3 +86,14 @@ def test_provider_claude_without_key_falls_back(wired, monkeypatch, capsys):
     provider = cli.make_provider("claude", resolve_config(str(wired)))
     assert isinstance(provider, QwenProvider)
     assert "falling back" in capsys.readouterr().out
+
+
+def test_index_unreadable_file_friendly(wired, capsys):
+    (wired / "Bad.md").write_bytes(b"\xff\xfe\xff")
+    assert cli.main(["index"]) == 1
+    assert "Bad.md" in capsys.readouterr().out
+
+
+def test_eval_missing_gold_friendly(wired, capsys):
+    assert cli.main(["eval", "--gold", "nope/missing.yaml"]) == 1
+    assert "missing.yaml" in capsys.readouterr().out

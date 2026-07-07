@@ -1,4 +1,6 @@
-from ragvault.chunker import chunk_note, walk_vault
+import pytest
+
+from ragvault.chunker import VaultReadError, chunk_note, walk_vault
 
 NOTE = """---
 title: Test Note
@@ -119,3 +121,10 @@ def test_custom_excludes(tmp_path):
     (tmp_path / "Skip" / "s.md").write_text("s", encoding="utf-8")
     files = walk_vault(tmp_path, excludes=("Skip",))
     assert [f.rel_path for f in files] == ["Keep.md"]
+
+
+def test_unreadable_file_raises_named_error(tmp_path):
+    bad = tmp_path / "Bad.md"
+    bad.write_bytes(b"\xff\xfe invalid \xff")
+    with pytest.raises(VaultReadError, match="Bad.md"):
+        walk_vault(tmp_path)

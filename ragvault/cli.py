@@ -1,5 +1,6 @@
 import argparse
 import os
+import yaml
 
 from rich.console import Console
 from rich.markup import escape
@@ -7,7 +8,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from ragvault.answer import AnswerError, ClaudeProvider, QwenProvider, answer
-from ragvault.chunker import walk_vault
+from ragvault.chunker import VaultReadError, walk_vault
 from ragvault.config import Config, ConfigError, resolve_config
 from ragvault.embeddings import EmbeddingError, OllamaEmbedder
 from ragvault.search import Searcher
@@ -64,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cfg = resolve_config(args.vault, args.db)
         return _dispatch(args, cfg)
-    except (ConfigError, EmbeddingError, StoreError, AnswerError) as exc:
+    except (ConfigError, EmbeddingError, StoreError, AnswerError, VaultReadError) as exc:
         console.print(f"[red]{exc}[/red]")
         return 1
 
@@ -157,7 +158,11 @@ def _cmd_eval(cfg: Config, gold_path: str, report_path: str | None) -> int:
 
     from ragvault.evalcmd import format_report, load_gold, run_eval
 
-    gold = load_gold(Path(gold_path))
+    try:
+        gold = load_gold(Path(gold_path))
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        console.print(f"[red]Can't load gold set {gold_path}: {exc}[/red]")
+        return 1
     searcher = Searcher(Store(cfg.db_path), make_embedder(cfg), cfg.vault_name)
     results = run_eval(gold, searcher)
     table = Table(title=f"Retrieval eval — {len(gold)} questions")

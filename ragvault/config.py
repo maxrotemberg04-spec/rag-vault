@@ -15,7 +15,6 @@ class Config:
     embed_model: str = "nomic-embed-text"
     chat_model: str = "qwen2.5:3b"
     claude_model: str = "claude-sonnet-5"
-    k: int = 6
 
     @property
     def vault_name(self) -> str:
