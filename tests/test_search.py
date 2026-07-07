@@ -8,7 +8,7 @@ from ragvault.store import Store
 
 
 def test_tokenize_lowercases_and_handles_unicode():
-    assert tokenize("Kuma's Safety-Layer 109") == ["kuma", "s", "safety", "layer", "109"]
+    assert tokenize("Coach's Safety-Layer 109") == ["coach", "s", "safety", "layer", "109"]
 
 
 def test_bm25_scores_match_hand_computed():
@@ -37,7 +37,7 @@ def searcher(tmp_path, fake_embedder):
     store.sync(
         [
             VaultFile("🏠 Home.md", "# North Star\nland a Summer 2027 internship", 1.0),
-            VaultFile("Projects/Kuma.md", "# Safety\nthe safety layer has 109 tests", 1.0),
+            VaultFile("Projects/Coach.md", "# Safety\nthe safety layer has 109 tests", 1.0),
             VaultFile("Log.md", "# July\nshipped the eval harness repo", 1.0),
         ],
         fake_embedder,
@@ -48,7 +48,7 @@ def searcher(tmp_path, fake_embedder):
 @pytest.mark.parametrize("mode", ["hybrid", "vector", "bm25"])
 def test_modes_find_the_right_note(searcher, mode):
     results = searcher.search("safety layer tests", k=2, mode=mode)
-    assert results and results[0].chunk.note_path == "Projects/Kuma.md"
+    assert results and results[0].chunk.note_path == "Projects/Coach.md"
 
 
 def test_obsidian_uri_quoted_no_md_suffix(searcher):

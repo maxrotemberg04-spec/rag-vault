@@ -24,7 +24,7 @@ def test_search_prints_sources_and_links(wired, capsys):
     capsys.readouterr()
     assert cli.main(["search", "safety layer tests", "--k", "2"]) == 0
     out = capsys.readouterr().out
-    assert "Kuma" in out and "obsidian://" in out
+    assert "Coach" in out and "obsidian://" in out
 
 
 def test_search_modes(wired, capsys):
@@ -39,7 +39,7 @@ def test_ask_with_provider_none(wired, capsys):
     capsys.readouterr()
     assert cli.main(["ask", "what is the safety layer", "--provider", "none"]) == 0
     out = capsys.readouterr().out
-    assert "Sources" in out and "Kuma" in out
+    assert "Sources" in out and "Coach" in out
 
 
 def test_stats(wired, capsys):

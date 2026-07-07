@@ -134,7 +134,7 @@ python -m ragvault stats
 
 ## README plan (the recruiter's ten seconds)
 
-1. Hero: one-line pitch + **demo GIF** (scripted with `vhs`, reproducible: `vault ask "what did I decide about Kuma's safety layer?"` → cited answer).
+1. Hero: one-line pitch + **demo GIF** (scripted with `vhs`, reproducible: `vault ask "what did I decide about Coach's safety layer?"` → cited answer).
 2. Badges: CI, Python, license.
 3. "How it works" — the architecture diagram (mermaid).
 4. **Real eval table** — vector vs BM25 vs hybrid on my vault.

@@ -41,8 +41,8 @@ def mini_vault(tmp_path: Path) -> Path:
     )
     projects = tmp_path / "Projects"
     projects.mkdir()
-    (projects / "🐻 Kuma.md").write_text(
-        "---\ntitle: Kuma Coach\n---\n# Safety\nThe deterministic safety layer "
+    (projects / "🐻 Coach.md").write_text(
+        "---\ntitle: Trail Coach\n---\n# Safety\nThe deterministic safety layer "
         "has 109 tests and blocks reckless mileage jumps.\nSee [[🏠 Home]].\n",
         encoding="utf-8",
     )

@@ -9,7 +9,7 @@ tags: [demo]
 Intro paragraph before any heading.
 
 # Big Topic
-Some content about [[Kuma Coach|Kuma]] here.
+Some content about [[Trail Coach|Coach]] here.
 
 ## Safety
 > [!warning] careful
@@ -46,14 +46,14 @@ def test_embed_text_cleaned_display_verbatim():
     assert "- [ ]" in safety.display_text
     assert "- [ ]" not in safety.embed_text
     big = next(c for c in chunks if c.breadcrumb.endswith("Big Topic"))
-    assert "[[Kuma Coach|Kuma]]" in big.display_text
-    assert "Kuma" in big.embed_text and "[[" not in big.embed_text
+    assert "[[Trail Coach|Coach]]" in big.display_text
+    assert "Coach" in big.embed_text and "[[" not in big.embed_text
     assert big.embed_text.startswith("Test Note > Big Topic")
 
 
 def test_wikilink_targets_extracted():
     big = chunk_note("T.md", NOTE)[1]
-    assert big.links == ["Kuma Coach"]
+    assert big.links == ["Trail Coach"]
 
 
 def test_headings_inside_code_fences_ignored():

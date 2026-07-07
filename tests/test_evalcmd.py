@@ -10,13 +10,13 @@ def test_load_gold(tmp_path: Path):
     gold_file = tmp_path / "gold.yaml"
     gold_file.write_text(
         '- question: "What is my goal?"\n  expect_note: "Home"\n'
-        '- question: "How many tests?"\n  expect_note: "Kuma"\n',
+        '- question: "How many tests?"\n  expect_note: "Coach"\n',
         encoding="utf-8",
     )
     gold = load_gold(gold_file)
     assert gold == [
         GoldQuestion("What is my goal?", "Home"),
-        GoldQuestion("How many tests?", "Kuma"),
+        GoldQuestion("How many tests?", "Coach"),
     ]
 
 
@@ -25,14 +25,14 @@ def test_run_eval_scores_modes(tmp_path, fake_embedder):
     store.sync(
         [
             VaultFile("Home.md", "# Goal\nland a Summer 2027 internship", 1.0),
-            VaultFile("Kuma.md", "# Safety\nthe safety layer has 109 tests", 1.0),
+            VaultFile("Coach.md", "# Safety\nthe safety layer has 109 tests", 1.0),
         ],
         fake_embedder,
     )
     searcher = Searcher(store, fake_embedder, "V")
     gold = [
         GoldQuestion("summer 2027 internship goal", "Home"),
-        GoldQuestion("how many safety tests", "Kuma"),
+        GoldQuestion("how many safety tests", "Coach"),
     ]
     results = run_eval(gold, searcher)
     assert [r.mode for r in results] == ["vector", "bm25", "hybrid"]
